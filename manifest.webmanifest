@@ -1,14 +1,14 @@
 {
   "name": "Karty pro nás",
   "short_name": "Karty",
-  "description": "Rodinné karty s otázkami. Ťukni, vytáhni kartu a každý odpoví po svém.",
+  "description": "Rodinné karty se 700 otázkami. Vyberte si kartu a každý odpovězte po svém.",
   "lang": "cs",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#FBF4E9",
-  "theme_color": "#FBF4E9",
+  "background_color": "#fff9ee",
+  "theme_color": "#fff9ee",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

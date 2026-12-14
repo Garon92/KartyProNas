@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#2E2A5C"/>
-  <g transform="translate(256 268)">
-    <rect x="-88" y="-122" width="176" height="244" rx="24" fill="#F2994A" transform="rotate(-16) translate(-34 4)"/>
-    <rect x="-88" y="-122" width="176" height="244" rx="24" fill="#7B61FF" transform="rotate(12) translate(30 0)"/>
-    <rect x="-88" y="-122" width="176" height="244" rx="24" fill="#FFF8EC" transform="rotate(-2)"/>
-    <path transform="rotate(-2)" fill="#E5534B" d="M0,-62 C8,-14 22,0 66,0 C22,0 8,14 0,62 C-8,14 -22,0 -66,0 C-22,0 -8,-14 0,-62 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <rect width="80" height="80" fill="#fff9ee"/>
+  <g transform="translate(12 15)">
+    <rect x="7" y="9" width="27" height="37" rx="5.6" transform="rotate(-23 20 27)" fill="#5b70cb"/>
+    <rect x="16" y="3" width="27" height="39" rx="5.6" transform="rotate(-5 29 22)" fill="#ffbf3e"/>
+    <rect x="24" y="7" width="27" height="39" rx="5.6" transform="rotate(15 37 26)" fill="#f46248"/>
+    <path d="M37 15Q39 24 47 26 39 28 37 37 35 28 27 26 35 24 37 15" fill="#fff9ed" transform="rotate(15 37 26)"/>
   </g>
 </svg>

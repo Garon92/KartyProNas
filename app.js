@@ -31,11 +31,13 @@
   let history = store.get("history", []);          // id karet v pořadí, jak byly vytaženy
   let allCards = [];
   let byId = new Map();
-  let pos = 0;                                     // pos === history.length → karta rubem nahoru
-  const answered = new Map();                      // pos → Set jmen
+  let pos = history.length;                        // pos === history.length → karta rubem nahoru
+  // Ukládají se jen zaškrtnutá jména, nikdy samotné odpovědi.
+  const answered = new Map(store.get("answered", []).map(([id, names]) => [id, new Set(names)]));
   let busy = false;
 
   function buildCards() {
+    const current = history[pos];
     allCards = [];
     for (const [cat, list] of Object.entries(window.CARDS)) {
       for (const text of list) allCards.push({ id: cat + ":" + hash(text), cat, text });
@@ -43,221 +45,198 @@
     for (const c of custom) allCards.push({ id: "vlastni:" + c.id, cat: "vlastni", text: c.text });
     byId = new Map(allCards.map(c => [c.id, c]));
     history = history.filter(id => byId.has(id));
+    // Po smazání vlastní otázky se může změnit pořadí vytažených karet.
+    pos = byId.has(current) ? history.indexOf(current) : history.length;
   }
 
-  const save = () => {
+  function save() {
     store.set("players", players);
     store.set("custom", custom);
     store.set("disabled", [...disabled]);
     store.set("history", history);
-  };
-
-  const remaining = () => {
-    const drawn = new Set(history);
-    return allCards.filter(c => !disabled.has(c.cat) && !drawn.has(c.id));
-  };
-
-  const faceUp = () => pos < history.length;
-
-  // ---------- Prvky ----------
-  const stage = $("stage");
-  const fan = $("fan");
-  const card = $("card");
-  const front = $("front");
-  const empty = $("empty");
-  const btnNext = $("btnNext");
-  const btnPrev = $("btnPrev");
-  const BACK_HTML = card.querySelector(".back").innerHTML;
-
-  // ---------- Vykreslení ----------
-  function fillFront(i) {
-    const c = byId.get(history[i]);
-    const cat = catById[c.cat];
-    card.style.setProperty("--cat", cat.color);
-    document.documentElement.style.setProperty("--cat", cat.color);
-    front.dataset.cat = c.cat;
-    front.dataset.icon = cat.icon;
-    $("catIcon").textContent = cat.icon;
-    $("catName").textContent = cat.name;
-    $("cardNum").textContent = "#" + (i + 1);
-    const q = $("question");
-    // jednopísmenné předložky a spojky nenechat na konci řádku
-    q.textContent = c.text.replace(/(^|\s)([kKsSvVzZoOuUaAiI])\s+/g, "$1$2 ");
-    q.className = "question" + (c.text.length > 105 ? " l" : c.text.length > 62 ? " m" : "");
-    const st = $("starter");
-    st.textContent = "";
-    if (players.length) {
-      st.append("Začíná ");
-      const b = document.createElement("b");
-      b.textContent = players[i % players.length];
-      st.append(b);
-    } else {
-      st.textContent = "Odpovídá každý ✋";
-    }
   }
 
-  function render() {
+  function saveAnswers() {
+    store.set("answered", [...answered].map(([id, names]) => [id, [...names]]));
+  }
+
+  const enabled = c => !disabled.has(c.cat);
+  const remaining = () => {
+    const drawn = new Set(history);
+    return allCards.filter(c => enabled(c) && !drawn.has(c.id));
+  };
+  const faceUp = () => pos < history.length;
+  const plural = (n, one, few, many) => n === 1 ? one : n >= 2 && n <= 4 ? few : many;
+
+  const game = $("game");
+  const fan = $("fan");
+  const card = $("card");
+  const btnNext = $("btnNext");
+  const btnPrev = $("btnPrev");
+  const back = card.querySelector(".back");
+  const compact = matchMedia("(max-width: 640px)");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  function icon(id) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.classList.add("icon");
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS(svg.namespaceURI, "use");
+    use.setAttribute("href", "icons/ui.svg#" + id);
+    svg.append(use);
+    return svg;
+  }
+
+  function bold(text) {
+    const b = document.createElement("b");
+    b.textContent = text;
+    return b;
+  }
+
+  function fillFront() {
+    const c = byId.get(history[pos]);
+    const cat = catById[c.cat];
+    card.style.setProperty("--cat", cat.color);
+    $("catIcon").setAttribute("href", "icons/ui.svg#" + cat.id);
+    $("catName").textContent = cat.name;
+    $("cardNum").textContent = "#" + (pos + 1);
+    const q = $("question");
+    // Krátké předložky a spojky ponechat s následujícím slovem.
+    q.textContent = c.text.replace(/(^|\s)([kKsSvVzZoOuUaAiI])\s+/g, "$1$2 ");
+    q.className = "question" + (c.text.length > 130 ? " xl" : c.text.length > 100 ? " l" : c.text.length > 62 ? " m" : "");
+    q.scrollTop = 0;
+    if (players.length) $("starter").replaceChildren("Začíná ", bold(players[pos % players.length]));
+    else $("starter").textContent = "Odpovídá každý";
+  }
+
+  function render(deal = false) {
     const left = remaining().length;
     const up = faceUp();
-    const isEmpty = !up && left === 0;
-
-    empty.hidden = !isEmpty;
-    card.classList.toggle("is-hidden", !up);
-    if (!up && !busy) fan.hidden = isEmpty;
-
-    if (isEmpty) {
-      const anyOn = allCards.some(c => !disabled.has(c.cat));
-      $("emptyText").textContent = anyOn
-        ? "Zamíchat a začít znovu?"
-        : "Nemáte zapnutou žádnou kategorii. Zapni ji v nastavení ⚙️";
+    const empty = !up && !left;
+    game.dataset.view = up ? "question" : empty ? "empty" : "fan";
+    $("empty").hidden = !empty;
+    card.hidden = !up;
+    fan.hidden = $("intro").hidden = up || empty;
+    if (up) fillFront();
+    else if (empty) {
+      const anyOn = allCards.some(enabled);
+      $("emptyTitle").textContent = anyOn ? "Prošli jste celý balíček!" : "Vyberte si téma";
+      $("emptyText").textContent = anyOn ? "Chcete si zahrát znovu?" : "Pro pokračování zapněte alespoň jednu kategorii.";
       $("btnReshuffle").hidden = !anyOn;
+      $("btnEnable").hidden = anyOn;
+    } else {
+      if (players.length) $("picker").replaceChildren("Na řadě je ", bold(players[pos % players.length]));
+      else $("picker").textContent = "Na otázku odpoví každý po svém.";
+      buildFan(left, deal);
     }
 
-    btnPrev.disabled = pos === 0;
-    btnNext.disabled = isEmpty;
-    btnNext.textContent = up ? "Další karta →" : "Vytáhnout kartu";
-
-    $("counter").textContent = up
-      ? `Karta ${pos + 1} · v balíčku zbývá ${left}`
-      : `V balíčku zbývá ${left} ${plural(left, "karta", "karty", "karet")}`;
-
+    $("playerCount").hidden = !players.length;
+    $("playerCount").textContent = players.length;
+    const categories = CATS.filter(cat => cat.id !== "vlastni" || custom.length);
+    const active = categories.filter(cat => !disabled.has(cat.id)).length;
+    $("catCount").hidden = active === categories.length;
+    $("catCount").textContent = active;
+    btnPrev.hidden = pos === 0;
+    btnNext.hidden = empty;
+    $("nextLabel").textContent = !up ? "Náhodná karta" :
+      pos + 1 < history.length ? "Další karta" : left ? "Vybrat další" : "Dokončit";
+    $("nextIcon").setAttribute("href", "icons/ui.svg#" + (up ? "arrow" : "shuffle"));
+    $("counter").hidden = empty;
+    $("counterText").replaceChildren(left >= 2 && left <= 4 ? "Zbývají " : "Zbývá ", bold(left), " " + plural(left, "karta", "karty", "karet"));
     renderAnswers();
   }
 
-  const plural = (n, one, few, many) => n === 1 ? one : n >= 2 && n <= 4 ? few : many;
-
   function renderAnswers() {
     const box = $("answers");
-    box.textContent = "";
-    btnNext.classList.remove("ready");
-
-    if (!faceUp()) {
-      if (remaining().length) {
-        const d = document.createElement("div");
-        d.className = "picker";
-        if (players.length) {
-          d.append("👆 Kartu vybírá ");
-          const b = document.createElement("b");
-          b.textContent = players[pos % players.length];
-          d.append(b);
-        } else {
-          d.textContent = "👆 Vyber si jednu kartu";
-        }
-        box.append(d);
-      }
-      if (!players.length) box.append(addPlayerChip());
-      return;
+    box.replaceChildren();
+    box.hidden = !faceUp() || !players.length;
+    if (box.hidden) return;
+    const id = history[pos];
+    const set = answered.get(id) || new Set();
+    const label = document.createElement("div");
+    label.className = "answer-label";
+    label.setAttribute("aria-live", "polite");
+    box.append(label);
+    function summary() {
+      const done = players.every(p => set.has(p));
+      label.classList.toggle("done", done);
+      label.textContent = done ? "Všichni odpověděli!" : "Kdo už odpověděl?";
     }
-    if (!players.length) { box.append(addPlayerChip()); return; }
-
-    const set = answered.get(pos) || new Set();
-    const n = players.length;
-    const start = pos % n;
-    for (let k = 0; k < n; k++) {
-      const name = players[(start + k) % n];
+    summary();
+    for (let k = 0; k < players.length; k++) {
+      const name = players[(pos + k) % players.length];
       const chip = document.createElement("button");
-      chip.className = "chip" + (set.has(name) ? " done" : "") + (k === 0 ? " first" : "");
-      chip.setAttribute("aria-pressed", set.has(name));
-      const tick = document.createElement("span");
-      tick.className = "tick";
-      tick.textContent = "✓";
-      chip.append(tick, name);
+      function update() {
+        chip.className = set.has(name) ? "chip done" : "chip";
+        chip.setAttribute("aria-pressed", set.has(name));
+      }
+      update();
+      chip.append(icon("check"), name);
       chip.onclick = () => {
-        const s = answered.get(pos) || new Set();
-        s.has(name) ? s.delete(name) : s.add(name);
-        answered.set(pos, s);
-        renderAnswers();
+        set.has(name) ? set.delete(name) : set.add(name);
+        if (set.size) answered.set(id, set);
+        else answered.delete(id);
+        saveAnswers();
+        update();
+        summary();
       };
       box.append(chip);
     }
-    const all = players.every(p => set.has(p));
-    btnNext.classList.toggle("ready", all);
-    if (all) {
-      const d = document.createElement("div");
-      d.className = "all-done";
-      d.textContent = "Všichni odpověděli 🎉";
-      box.append(d);
-    }
-  }
-
-  function addPlayerChip() {
-    const add = document.createElement("button");
-    add.className = "chip add";
-    add.textContent = "+ Přidat hráče";
-    add.onclick = () => openDialog("dlgPlayers");
-    return add;
   }
 
   // ---------- Vějíř karet ----------
-  function buildFan(animate) {
-    fan.textContent = "";
-    fan.classList.remove("leaving");
-    const n = Math.min(remaining().length, stage.clientWidth >= 700 ? 7 : 5);
-    for (let i = 0; i < n; i++) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "fan-card" + (animate ? " stacked" : "");
-      b.setAttribute("aria-label", `Vybrat kartu ${i + 1}`);
-      const face = document.createElement("div");
-      face.className = "face back";
-      face.innerHTML = BACK_HTML;
-      b.append(face);
-      b.addEventListener("click", () => choose(b));
-      fan.append(b);
-    }
-    fan.hidden = n === 0;
-    layoutFan();
-    if (animate && n) {
-      void fan.offsetWidth;
-      [...fan.children].forEach((b, i) => {
-        b.style.transitionDelay = i * 45 + "ms";
-        b.classList.remove("stacked");
-      });
-      setTimeout(() => [...fan.children].forEach(b => { b.style.transitionDelay = ""; }), 800);
-    }
+  const layouts = {
+    1: ["sun"],
+    2: ["flower", "sun"],
+    3: ["moon", "sun", "cloud"],
+    4: ["moon", "flower", "sun", "heart"],
+    5: ["moon", "flower", "sun", "cloud", "heart"]
+  };
+
+  function setArt(el, id) {
+    el.dataset.art = id;
+    el.querySelector(".motif").setAttribute("href", "icons/cards.svg#" + id);
   }
 
-  // rozevře karty tak, aby se vešly na šířku obrazovky
-  function layoutFan() {
-    const cards = [...fan.children];
-    const n = cards.length;
+  function buildFan(left, deal) {
+    const n = Math.min(left, compact.matches ? 3 : 5);
+    const spread = compact.matches ? 55 : 64;
+    const angle = compact.matches ? 16 : 12;
+    fan.replaceChildren();
     if (!n) return;
-    const w = cards[0].offsetWidth, h = w * 1.4;
-    const half = stage.clientWidth / 2 - 10;
-    const rad = d => d * Math.PI / 180;
-    let max = n >= 7 ? 36 : 28;
-    while (max > 6 && (w / 2) * Math.cos(rad(max)) + 1.1 * h * Math.sin(rad(max)) > half) max--;
-    cards.forEach((b, i) => {
-      const t = n > 1 ? (i / (n - 1)) * 2 - 1 : 0;
-      b.style.setProperty("--a", (t * max).toFixed(2) + "deg");
+    const artwork = n === 3 && pos % 2 ? ["flower", "sun", "heart"] : layouts[n];
+    artwork.forEach((art, i) => {
+      const b = document.createElement("button");
+      const offset = i - (n - 1) / 2;
+      b.className = deal ? "fan-card deal" : "fan-card";
+      b.setAttribute("aria-label", `Vybrat kartu ${i + 1}`);
+      b.style.setProperty("--x", offset * spread + "%");
+      b.style.setProperty("--y", offset * offset * (compact.matches ? 10 : 5.3) + "%");
+      b.style.setProperty("--a", offset * angle + "deg");
+      b.style.zIndex = n - Math.abs(2 * offset);
+      b.append(back.cloneNode(true));
+      setArt(b, art);
+      b.addEventListener("click", () => choose(b));
+      fan.append(b);
     });
   }
 
+  compact.addEventListener("change", () => {
+    if (!fan.hidden) buildFan(remaining().length, false);
+  });
+
   // ---------- Animace ----------
-  const reflow = () => void card.offsetWidth;
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-
-  function setFlipped(on) {
-    card.classList.add("no-anim");
-    card.classList.toggle("flipped", on);
-    reflow();
-    card.classList.remove("no-anim");
+  function setBusy(value) {
+    busy = value;
+    for (const btn of document.querySelectorAll(".controls button, .top-actions button, .speak")) {
+      btn.setAttribute("aria-disabled", value);
+    }
   }
 
-  async function throwOut(dir) {
-    card.style.transform = "";
-    card.classList.add("throw-" + dir);
-    await wait(320);
-    card.classList.add("no-anim");
-    card.classList.remove("throw-" + dir);
-    reflow();
-    card.classList.remove("no-anim");
-  }
-
-  function play(cls) {
-    card.classList.remove("pop");
-    reflow();
-    card.classList.add(cls);
+  async function animate(el, frames, duration) {
+    if (reduceMotion.matches || !el.animate) return;
+    const animation = el.animate(frames, { duration, easing: "cubic-bezier(.22,.75,.32,1)" });
+    try { await animation.finished; } catch { /* animaci přerušilo překreslení */ }
   }
 
   // ---------- Čtení nahlas ----------
@@ -276,7 +255,8 @@
 
   function setSpeaking(on) {
     btnSpeak.classList.toggle("speaking", on);
-    btnSpeak.setAttribute("aria-label", on ? "Zastavit čtení" : "Přečíst nahlas");
+    btnSpeak.title = on ? "Zastavit čtení" : "Přečíst nahlas";
+    btnSpeak.setAttribute("aria-label", btnSpeak.title);
   }
 
   function stopSpeaking() {
@@ -330,95 +310,61 @@
   // ---------- Akce ----------
   async function choose(fanCard) {
     if (busy || faceUp()) return;
-    stopSpeaking();
     const pool = remaining();
-    if (!pool.length) { render(); return; }
-    busy = true;
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    history.push(pick.id);
+    if (!pool.length) return;
+    setBusy(true);
+    const from = fanCard.getBoundingClientRect();
+    const width = fanCard.offsetWidth;
+    const height = fanCard.offsetHeight;
+    const angle = fanCard.style.getPropertyValue("--a");
+    const keyboard = fanCard.matches(":focus-visible");
+    history.push(pool[Math.floor(Math.random() * pool.length)].id);
     pos = history.length - 1;
     save();
-    fillFront(pos);
+    setArt(card, fanCard.dataset.art);
+    render();
 
-    // vybraná karta vyjede z vějíře na místo velké karty a cestou se otočí
-    const from = fanCard.getBoundingClientRect();
-    card.classList.add("no-anim");
-    card.classList.remove("is-hidden", "flipped", "pop");
-    card.style.transform = "";
+    // Otočení vychází z polohy konkrétní zvolené karty.
     const to = card.getBoundingClientRect();
     const dx = from.left + from.width / 2 - (to.left + to.width / 2);
     const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-    const scale = fanCard.offsetWidth / card.offsetWidth;
-    const angle = fanCard.style.getPropertyValue("--a") || "0deg";
-    card.style.transform = `translate(${dx}px, ${dy}px) rotate(${angle}) scale(${scale})`;
-    fanCard.classList.add("picked");
-    for (const b of fan.children) if (b !== fanCard) b.classList.add("away");
-    reflow();
-    card.classList.remove("no-anim");
-    card.classList.add("rising");
+    const start = `translate(${dx}px,${dy}px) rotate(${angle}) scale(${width / to.width},${height / to.height})`;
+    if (keyboard) btnNext.focus({ preventScroll: true });
+    if (!reduceMotion.matches) { try { navigator.vibrate?.(12); } catch {} }
+    await Promise.all([
+      animate(card, [{ transform: start }, { transform: "none" }], 480),
+      animate(card.querySelector(".card-inner"), [
+        { transform: "rotateY(-180deg)" }, { transform: "rotateY(0deg)" }
+      ], 550)
+    ]);
+    setBusy(false);
+  }
+
+  async function goTo(target) {
+    stopSpeaking();
+    setBusy(true);
+    if (faceUp()) {
+      const dir = target < pos ? 1 : -1;
+      await animate(card, [
+        { transform: card.style.transform || "none", opacity: 1 },
+        { transform: `translateX(${dir * 85}%) rotate(${dir * 13}deg)`, opacity: 0 }
+      ], 230);
+    }
     card.style.transform = "";
-    await wait(90);
-    card.classList.add("flipped");
-    if (navigator.vibrate) { try { navigator.vibrate(15); } catch {} }
-    await wait(750);
-    card.classList.remove("rising");
-    fan.hidden = true;
-    busy = false;
-    render();
+    pos = target;
+    render(true);
+    if (faceUp()) animate(card, [{ opacity: 0, transform: "scale(.91)" }, { opacity: 1, transform: "none" }], 260);
+    setBusy(false);
   }
 
-  function draw() {
-    if (busy || faceUp()) return;
-    const cards = [...fan.children];
-    if (!cards.length) { render(); return; }
-    choose(cards[Math.floor(Math.random() * cards.length)]);
-  }
-
-  async function next() {
+  function next() {
     if (busy) return;
-    stopSpeaking();
-    if (!faceUp()) return draw();
-    busy = true;
-    await throwOut("left");
-    pos++;
-    if (faceUp()) {
-      fillFront(pos);
-      setFlipped(true);
-      play("pop");
-    } else {
-      card.classList.add("is-hidden");
-      setFlipped(false);
-      buildFan(true);
-    }
-    busy = false;
-    render();
+    if (faceUp()) goTo(pos + 1);
+    else if (!fan.hidden) choose(fan.children[Math.floor(Math.random() * fan.children.length)]);
   }
 
-  async function prev() {
-    if (busy || pos === 0) return;
-    stopSpeaking();
-    busy = true;
-    if (faceUp()) {
-      await throwOut("right");
-    } else {
-      fan.classList.add("leaving");
-      await wait(220);
-      fan.hidden = true;
-    }
-    pos--;
-    fillFront(pos);
-    card.classList.remove("is-hidden");
-    setFlipped(true);
-    play("pop");
-    busy = false;
-    render();
-  }
-
-  function refresh() {
-    if (pos > history.length) pos = history.length;
-    if (faceUp()) { fillFront(pos); setFlipped(true); }
-    else { setFlipped(false); buildFan(false); }
-    render();
+  function prev() {
+    if (!busy && pos > 0) goTo(pos - 1);
   }
 
   function reshuffle() {
@@ -426,55 +372,43 @@
     history = [];
     pos = 0;
     answered.clear();
+    saveAnswers();
     save();
-    card.classList.add("is-hidden");
-    setFlipped(false);
-    buildFan(true);
-    render();
+    render(true);
   }
 
-  // ---------- Swipe po otočené kartě ----------
+  // ---------- Tažení po otočené kartě ----------
   let drag = null;
   card.addEventListener("pointerdown", e => {
-    if (busy || !faceUp() || e.button > 0) return;
+    if (busy || !faceUp() || e.button > 0 || !e.isPrimary || e.target.closest("button")) return;
     drag = { x: e.clientX, y: e.clientY, dx: 0, moved: false };
+    card.setPointerCapture(e.pointerId);
   });
   card.addEventListener("pointermove", e => {
-    if (!drag) return;
+    if (!drag || !e.isPrimary) return;
     drag.dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
-    if (!drag.moved && Math.abs(drag.dx) > 10 && Math.abs(drag.dx) > Math.abs(dy)) {
-      drag.moved = true;
-      card.classList.add("dragging");
-      try { card.setPointerCapture(e.pointerId); } catch {}
-    }
+    if (!drag.moved && Math.abs(drag.dx) > 10 && Math.abs(drag.dx) > Math.abs(dy)) drag.moved = true;
     if (drag.moved) card.style.transform = `translateX(${drag.dx}px) rotate(${drag.dx / 25}deg)`;
   });
-  const endDrag = () => {
-    if (!drag) return;
+  function endDrag(e) {
+    if (!drag || !e.isPrimary) return;
     const { dx, moved } = drag;
     drag = null;
-    card.classList.remove("dragging");
     if (!moved) return;
-    if (dx < -70) next();
-    else if (dx > 70 && pos > 0) prev();
+    if (e.type === "pointerup" && dx < -70) next();
+    else if (e.type === "pointerup" && dx > 70 && pos > 0) prev();
     else card.style.transform = "";
-  };
+  }
   card.addEventListener("pointerup", endDrag);
   card.addEventListener("pointercancel", endDrag);
-
-  let resizeTimer;
-  window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { if (!faceUp() && !busy) buildFan(false); }, 150);
-  });
 
   btnNext.addEventListener("click", next);
   btnPrev.addEventListener("click", prev);
   $("btnReshuffle").addEventListener("click", reshuffle);
 
   document.addEventListener("keydown", e => {
-    if (document.querySelector("dialog[open]") || e.target.matches("input")) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector("dialog[open]")) return;
     if (e.key === "ArrowRight") next();
     else if (e.key === "ArrowLeft") prev();
     else if (e.key === " " && e.target === document.body) { e.preventDefault(); next(); }
@@ -482,124 +416,148 @@
 
   // ---------- Dialogy ----------
   function openDialog(id) {
+    if (busy) return;
     stopSpeaking();
     const d = $(id);
     if (id === "dlgPlayers") renderPlayers();
-    if (id === "dlgSettings") { renderCats(); renderCustom(); renderOffline(); }
+    if (id === "dlgCategories") renderCats();
+    if (id === "dlgSettings") { renderCustom(); renderOffline(); }
     d.showModal();
+    d.scrollTop = 0;
   }
   document.querySelectorAll("dialog").forEach(d => {
     d.addEventListener("click", e => {
       if (e.target !== d) return;
       const r = d.getBoundingClientRect();
-      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-      if (!inside) d.close();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
     });
-    d.addEventListener("close", refresh);
+    d.addEventListener("close", () => {
+      if (!document.querySelector("dialog[open]")) render();
+    });
   });
-  $("btnPlayers").addEventListener("click", () => openDialog("dlgPlayers"));
-  $("btnSettings").addEventListener("click", () => openDialog("dlgSettings"));
+  $("btnPlayers").onclick = () => openDialog("dlgPlayers");
+  $("btnCategories").onclick = $("btnEnable").onclick = () => openDialog("dlgCategories");
+  $("btnSettings").onclick = () => openDialog("dlgSettings");
+  $("btnCustom").onclick = () => {
+    $("dlgCategories").close();
+    openDialog("dlgSettings");
+    $("inpCustom").focus();
+  };
 
   function delButton(label, onClick) {
     const b = document.createElement("button");
-    b.className = "del";
+    b.className = "del round";
     b.type = "button";
     b.setAttribute("aria-label", label);
-    b.textContent = "✕";
+    b.append(icon("close"));
     b.onclick = onClick;
     return b;
   }
 
-  // hráči
+  // Hráči
   function renderPlayers() {
     const ul = $("playerList");
-    ul.textContent = "";
-    if (!players.length) {
-      const li = document.createElement("li");
-      li.className = "list-empty";
-      li.textContent = "Zatím nikdo. Přidej třeba mámu, tátu a kluky.";
-      ul.append(li);
-    }
+    ul.replaceChildren();
     players.forEach((name, i) => {
       const li = document.createElement("li");
       const num = document.createElement("span");
       num.className = "num";
       num.textContent = i + 1;
-      const span = document.createElement("span");
-      span.textContent = name;
-      li.append(num, span, delButton("Odebrat " + name, () => {
+      li.append(num, name, delButton("Odebrat " + name, () => {
         players.splice(i, 1);
-        save(); renderPlayers();
+        for (const set of answered.values()) set.delete(name);
+        saveAnswers();
+        $("inpPlayer").setCustomValidity("");
+        save();
+        renderPlayers();
       }));
       ul.append(li);
     });
     $("btnShufflePlayers").hidden = players.length < 2;
   }
+  $("inpPlayer").oninput = e => e.target.setCustomValidity("");
   $("formPlayer").addEventListener("submit", e => {
     e.preventDefault();
     const inp = $("inpPlayer");
     const name = inp.value.trim().replace(/\s+/g, " ");
-    if (name && !players.includes(name)) {
-      players.push(name);
-      save(); renderPlayers();
+    if (!name || players.includes(name)) {
+      inp.setCustomValidity(name ? "Tohle jméno už hraje. Zkus jiné." : "Napiš jméno hráče.");
+      inp.reportValidity();
+      return;
     }
+    players.push(name);
+    save();
+    renderPlayers();
     inp.value = "";
     inp.focus();
   });
   $("btnShufflePlayers").addEventListener("click", () => {
+    const before = players.slice();
     for (let i = players.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [players[i], players[j]] = [players[j], players[i]];
     }
-    save(); renderPlayers();
+    if (before.every((name, i) => name === players[i])) players.push(players.shift());
+    save();
+    renderPlayers();
   });
 
-  // kategorie
+  // Kategorie
+  function updateSummary() {
+    const count = allCards.filter(enabled).length;
+    $("catSummary").textContent = count + " " + plural(count, "otázka", "otázky", "otázek") + " v balíčku";
+    $("btnAll").textContent = count === allCards.length ? "Vypnout vše" : "Zapnout vše";
+  }
+
   function renderCats() {
     const box = $("catList");
-    box.textContent = "";
+    box.replaceChildren();
     for (const cat of CATS) {
       const count = allCards.filter(c => c.cat === cat.id).length;
-      if (cat.id === "vlastni" && !count) continue;
+      if (!count) continue;
       const label = document.createElement("label");
       label.className = "cat-toggle";
       const dot = document.createElement("span");
       dot.className = "dot";
-      dot.style.background = cat.color + "26";
-      dot.textContent = cat.icon;
-      const name = document.createElement("span");
-      name.className = "label";
-      name.textContent = cat.name + " ";
+      dot.style.background = `color-mix(in srgb, ${cat.color} 30%, white)`;
+      dot.append(icon(cat.id));
       const cnt = document.createElement("span");
       cnt.className = "count";
       cnt.textContent = count;
-      name.append(cnt);
       const inp = document.createElement("input");
       inp.type = "checkbox";
       inp.checked = !disabled.has(cat.id);
       inp.onchange = () => {
         inp.checked ? disabled.delete(cat.id) : disabled.add(cat.id);
         save();
+        updateSummary();
       };
       const sw = document.createElement("span");
       sw.className = "switch";
-      label.append(dot, name, inp, sw);
+      label.append(dot, cat.name, cnt, inp, sw);
       box.append(label);
     }
+    updateSummary();
   }
+  $("btnAll").onclick = () => {
+    disabled = allCards.every(enabled) ? new Set(allCards.map(c => c.cat)) : new Set();
+    save();
+    renderCats();
+  };
 
-  // vlastní otázky
+  // Vlastní otázky
   function renderCustom() {
     const ul = $("customList");
-    ul.textContent = "";
+    ul.replaceChildren();
     custom.forEach((c, i) => {
       const li = document.createElement("li");
-      const span = document.createElement("span");
-      span.textContent = c.text;
-      li.append(span, delButton("Smazat otázku", () => {
+      li.append(c.text, delButton("Smazat otázku " + c.text, () => {
         custom.splice(i, 1);
+        answered.delete("vlastni:" + c.id);
+        saveAnswers();
         buildCards();
-        save(); renderCustom(); renderCats();
+        save();
+        renderCustom();
       }));
       ul.append(li);
     });
@@ -612,38 +570,41 @@
       custom.push({ id: Date.now().toString(36), text });
       buildCards();
       disabled.delete("vlastni");
-      save(); renderCustom(); renderCats();
+      save();
+      renderCustom();
     }
     inp.value = "";
     inp.focus();
   });
 
-  $("btnReset").addEventListener("click", () => {
+  $("btnReset").onclick = () => openDialog("dlgReset");
+  $("confirmReset").onclick = () => {
     $("dlgSettings").close();
     reshuffle();
-  });
+  };
 
   // ---------- Offline ----------
   function renderOffline() {
     const el = $("offlineStatus");
-    if (!("serviceWorker" in navigator)) { el.textContent = ""; return; }
-    navigator.serviceWorker.getRegistration().then(r => {
-      el.textContent = r && r.active ? "✅ Uloženo – funguje i bez internetu." : "⏳ Ukládám pro použití bez internetu…";
-    }).catch(() => {});
+    if (!("serviceWorker" in navigator)) {
+      el.textContent = "Tento prohlížeč nepodporuje hraní bez internetu.";
+      return;
+    }
+    el.textContent = "Ukládám hru pro použití bez internetu…";
+    navigator.serviceWorker.ready.then(() => {
+      el.textContent = "Hra je uložená a funguje i bez internetu.";
+    });
   }
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
     // nová verze převzala stránku: rovnou ji načíst, pokud zrovna nikdo nečte otočenou kartu
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadController && !faceUp() && !busy) location.reload();
+      if (hadController && !faceUp() && !busy && !document.querySelector("dialog[open]")) location.reload();
     });
   }
 
   // ---------- Start ----------
   buildCards();
-  pos = history.length;   // po otevření čeká vějíř nových karet
-  card.classList.add("is-hidden");
-  buildFan(true);
-  render();
+  render(true);
 })();

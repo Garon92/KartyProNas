@@ -4,124 +4,176 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Karty pro nás</title>
-  <meta name="description" content="Rodinné karty s otázkami. Ťukni, vytáhni kartu a každý odpoví po svém.">
-  <meta name="theme-color" content="#FBF4E9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1B1A24" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Rodinné karty se 700 otázkami. Vyberte si kartu a každý odpovězte po svém.">
+  <meta name="theme-color" content="#fff9ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c2033" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Karty">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/mark.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
-    <h1 class="brand"><span class="brand-mark" aria-hidden="true">✦</span> Karty pro nás</h1>
+    <h1 class="brand"><img src="icons/mark.svg" alt="" width="50" height="45"> Karty pro nás</h1>
     <div class="top-actions">
-      <button class="icon-btn" id="btnPlayers" aria-label="Hráči">👥</button>
-      <button class="icon-btn" id="btnSettings" aria-label="Nastavení">⚙️</button>
+      <button id="btnPlayers" aria-haspopup="dialog">
+        <svg class="icon" aria-hidden="true"><use href="icons/ui.svg#players"/></svg>
+        Hráči <span class="badge" id="playerCount" hidden></span>
+      </button>
+      <button id="btnCategories" aria-haspopup="dialog">
+        <svg class="icon" aria-hidden="true"><use href="icons/ui.svg#categories"/></svg>
+        Kategorie <span class="badge" id="catCount" hidden></span>
+      </button>
+      <button class="round" id="btnSettings" aria-label="Nastavení" title="Nastavení" aria-haspopup="dialog">
+        <svg class="icon" aria-hidden="true"><use href="icons/ui.svg#settings"/></svg>
+      </button>
     </div>
   </header>
 
-  <main class="stage" id="stage">
-    <div class="fan" id="fan"></div>
+  <main class="game" id="game" data-view="fan">
+    <div class="intro" id="intro">
+      <h2>Vyber si kartu</h2>
+      <p id="picker" aria-live="polite"></p>
+    </div>
 
-    <div class="card is-hidden" id="card" aria-live="polite">
-      <div class="card-inner">
-        <div class="face back">
-          <div class="back-pattern"></div>
-          <div class="back-center">
-            <div class="back-logo">✦</div>
-            <div class="back-title">Karty<br>pro nás</div>
+    <div class="stage" id="stage">
+      <div class="doodles" aria-hidden="true">
+        <svg class="twinkle" viewBox="0 0 64 68" fill="currentColor">
+          <path d="M22 6Q24 29 42 32 24 35 22 58 19 35 2 32 19 29 22 6M49 1Q50 12 59 14 50 16 49 27 48 16 39 14 48 12 49 1"/>
+        </svg>
+        <svg class="curl" viewBox="0 0 78 46" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round">
+          <path d="M4 23C22 0 57 9 44 31 34 47 17 26 45 21 55 19 66 25 74 40"/>
+        </svg>
+        <svg class="wave" viewBox="0 0 78 43" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">
+          <path d="M4 38c1-14 3-27 17-16s18 2 20-9 10-10 18-3 13 8 15-6"/>
+        </svg>
+        <svg class="spark" viewBox="0 0 46 50" fill="currentColor">
+          <path d="M23 1Q25 23 43 25 25 27 23 49 21 27 3 25 21 23 23 1"/>
+        </svg>
+        <i></i><i></i><i></i><i></i>
+      </div>
+      <div class="fan" id="fan" role="group" aria-label="Karty k výběru"></div>
+
+      <article class="card" id="card" aria-live="polite" hidden>
+        <div class="card-inner">
+          <div class="face back" aria-hidden="true">
+            <svg class="art"><use href="icons/cards.svg#sprinkles"/><use class="motif" href="icons/cards.svg#sun"/></svg>
+          </div>
+          <div class="face front" id="front">
+            <div class="front-top">
+              <span class="cat-pill"><svg class="icon" aria-hidden="true"><use id="catIcon"/></svg><span id="catName"></span></span>
+              <span class="card-num" id="cardNum"></span>
+            </div>
+            <p class="question" id="question"></p>
+            <div class="front-foot">
+              <div id="starter"></div>
+              <button class="speak round" id="btnSpeak" aria-label="Přečíst nahlas" title="Přečíst nahlas" hidden>
+                <svg class="icon ic-speaker" aria-hidden="true"><use href="icons/ui.svg#sound"/></svg>
+                <svg class="icon ic-stop" aria-hidden="true"><use href="icons/ui.svg#stop"/></svg>
+              </button>
+            </div>
           </div>
         </div>
-        <div class="face front" id="front">
-          <div class="front-top">
-            <span class="cat-pill" id="catPill"><span id="catIcon"></span> <span id="catName"></span></span>
-            <span class="card-num" id="cardNum"></span>
-          </div>
-          <p class="question" id="question"></p>
-          <div class="front-foot">
-            <div class="front-bottom" id="starter"></div>
-            <button class="speak" id="btnSpeak" type="button" aria-label="Přečíst nahlas" hidden>
-              <svg class="ic-speaker" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3.5 9.2h3.6L12 5.3v13.4l-4.9-3.9H3.5z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-                <path d="M15.6 8.9a4.6 4.6 0 0 1 0 6.2M18.4 6.1a8.6 8.6 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-              <svg class="ic-stop" viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/>
-              </svg>
-            </button>
-          </div>
-        </div>
+      </article>
+
+      <div class="empty" id="empty" hidden>
+        <svg aria-hidden="true" viewBox="0 65 200 150"><use href="icons/cards.svg#sun" width="200" height="280"/></svg>
+        <h2 id="emptyTitle"></h2>
+        <p id="emptyText"></p>
+        <button class="btn primary" id="btnReshuffle">Zamíchat znovu</button>
+        <button class="btn primary" id="btnEnable">Vybrat kategorie</button>
       </div>
     </div>
 
-    <div class="empty" id="empty" hidden>
-      <div class="empty-emoji">🎉</div>
-      <p class="empty-title">Prošli jste celý balíček!</p>
-      <p class="empty-text" id="emptyText">Zamíchat a začít znovu?</p>
-      <button class="btn primary" id="btnReshuffle">Zamíchat znovu</button>
+    <section class="answers" id="answers" aria-label="Kdo už odpověděl" hidden></section>
+    <nav class="controls" aria-label="Ovládání hry">
+      <button class="btn ghost round" id="btnPrev" aria-label="Předchozí karta" title="Předchozí karta" hidden>
+        <svg class="icon" aria-hidden="true"><use href="icons/ui.svg#arrow"/></svg>
+      </button>
+      <button class="btn primary" id="btnNext">
+        <svg class="icon" aria-hidden="true"><use id="nextIcon" href="icons/ui.svg#shuffle"/></svg>
+        <span id="nextLabel">Náhodná karta</span>
+      </button>
+    </nav>
+    <div class="counter" id="counter">
+      <svg class="icon" aria-hidden="true"><use href="icons/ui.svg#stack"/></svg>
+      <span id="counterText"></span>
     </div>
   </main>
 
-  <section class="answers" id="answers" aria-label="Kdo už odpověděl"></section>
-
-  <nav class="controls">
-    <button class="btn ghost" id="btnPrev" aria-label="Předchozí karta">←</button>
-    <button class="btn primary big" id="btnNext">Vytáhnout kartu</button>
-    <div class="counter" id="counter"></div>
-  </nav>
-
-  <!-- Hráči -->
-  <dialog class="sheet" id="dlgPlayers">
+  <dialog class="sheet" id="dlgPlayers" aria-labelledby="playersTitle">
     <form method="dialog" class="sheet-head">
-      <h2>Kdo hraje?</h2>
-      <button class="icon-btn" aria-label="Zavřít">✕</button>
+      <h2 id="playersTitle">Kdo hraje?</h2>
+      <button class="round" aria-label="Zavřít"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button>
     </form>
-    <p class="hint">Přidej jména a appka bude u každé karty ukazovat, kdo začíná odpovídat. Pořadí se střídá.</p>
+    <p class="hint">Přidej jména a budete se střídat ve výběru karet. U každé otázky můžete označit, kdo už odpověděl.</p>
     <form class="add-row" id="formPlayer">
-      <input id="inpPlayer" type="text" maxlength="16" placeholder="Jméno" autocomplete="off" enterkeyhint="done">
+      <input id="inpPlayer" aria-label="Jméno hráče" type="text" maxlength="16" placeholder="Jméno hráče" autocomplete="off" enterkeyhint="done" required>
       <button class="btn primary" type="submit">Přidat</button>
     </form>
     <ul class="player-list" id="playerList"></ul>
-    <div class="sheet-foot">
-      <button class="btn ghost small" id="btnShufflePlayers">🔀 Zamíchat pořadí</button>
-    </div>
+    <form method="dialog" class="sheet-foot">
+      <button type="button" class="btn ghost" id="btnShufflePlayers"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#shuffle"/></svg>Zamíchat pořadí</button>
+      <button class="btn primary">Hotovo</button>
+    </form>
   </dialog>
 
-  <!-- Nastavení -->
-  <dialog class="sheet" id="dlgSettings">
+  <dialog class="sheet" id="dlgCategories" aria-labelledby="categoriesTitle">
     <form method="dialog" class="sheet-head">
-      <h2>Nastavení</h2>
-      <button class="icon-btn" aria-label="Zavřít">✕</button>
+      <h2 id="categoriesTitle">Kategorie</h2>
+      <button class="round" aria-label="Zavřít"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button>
     </form>
-
-    <h3>Kategorie</h3>
+    <div class="cat-tools">
+      <span id="catSummary" aria-live="polite"></span>
+      <button class="text-btn" id="btnAll"></button>
+    </div>
     <div class="cat-list" id="catList"></div>
+    <form method="dialog" class="sheet-foot">
+      <button type="button" class="text-btn" id="btnCustom"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#vlastni"/></svg>Vlastní otázky</button>
+      <button class="btn primary">Hotovo</button>
+    </form>
+  </dialog>
 
-    <h3>Naše vlastní otázky</h3>
+  <dialog class="sheet" id="dlgSettings" aria-labelledby="settingsTitle">
+    <form method="dialog" class="sheet-head">
+      <h2 id="settingsTitle">Nastavení</h2>
+      <button class="round" aria-label="Zavřít"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button>
+    </form>
+    <h3>Vlastní otázky</h3>
+    <p class="hint">Otázky se přidají do balíčku na tomto zařízení.</p>
     <form class="add-row" id="formCustom">
-      <input id="inpCustom" type="text" maxlength="160" placeholder="Napiš vlastní otázku…" autocomplete="off" enterkeyhint="done">
+      <input id="inpCustom" aria-label="Vlastní otázka" type="text" maxlength="160" placeholder="Napiš otázku…" autocomplete="off" enterkeyhint="done" required>
       <button class="btn primary" type="submit">Přidat</button>
     </form>
     <ul class="custom-list" id="customList"></ul>
-
     <h3>Balíček</h3>
-    <div class="row-btns">
-      <button class="btn ghost small" id="btnReset">🔄 Zamíchat celý balíček znovu</button>
-    </div>
+    <button class="btn ghost" id="btnReset"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#shuffle"/></svg>Zamíchat celý balíček</button>
 
-    <h3>Bez internetu</h3>
-    <p class="hint">Stránka se po prvním otevření uloží do telefonu a funguje i bez signálu. Nejlíp si ji přidej na plochu:<br>
-      <b>iPhone:</b> Safari → Sdílet → <i>Přidat na plochu</i><br>
-      <b>Android:</b> Chrome → ⋮ → <i>Přidat na plochu</i> / <i>Nainstalovat</i></p>
-    <p class="hint small" id="offlineStatus"></p>
+    <details>
+      <summary>Jak hrát</summary>
+      <p class="hint">Vyber si kartu nebo si nech jednu vylosovat. Přečti otázku nahlas a dej každému prostor odpovědět. Otázku můžete kdykoli přeskočit.</p>
+      <p class="hint">Tahem doleva přejdeš dál, doprava se vrátíš k předchozí otázce. Na klávesnici použij šipky ← a →. Mezerníkem vybereš náhodnou kartu.</p>
+    </details>
+    <details>
+      <summary>Hraní bez internetu</summary>
+      <p class="hint" id="offlineStatus"></p>
+      <p class="hint">Pro rychlý přístup přidej hru na plochu telefonu.</p>
+      <p class="hint"><b>iPhone</b> · Safari → Sdílet → Přidat na plochu<br>
+        <b>Android</b> · Chrome → ⋮ → Přidat na plochu</p>
+    </details>
+  </dialog>
+
+  <dialog class="sheet" id="dlgReset" aria-labelledby="resetTitle">
+    <h2 id="resetTitle">Zamíchat balíček?</h2>
+    <p class="hint">Všechny karty se vrátí do hry a historie tahů se smaže. Hráči, vlastní otázky i výběr kategorií zůstanou.</p>
+    <form method="dialog" class="sheet-foot">
+      <button class="btn ghost">Zrušit</button>
+      <button class="btn primary" id="confirmReset">Zamíchat</button>
+    </form>
   </dialog>
 
   <script src="cards.js"></script>

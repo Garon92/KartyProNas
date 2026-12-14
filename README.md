@@ -1,14 +1,19 @@
 # Karty pro nás
 
-Rodinné karty s otázkami do mobilu i počítače. Z vějíře si ťukneš na kartu, ta se otočí, přečteš otázku a každý odpoví po svém.
+Rodinná hra s otázkami pro mobil i počítač. Vyber si kartu z vějíře nebo nech hru jednu vylosovat. Na otázku odpoví každý po svém.
 
-**Hrát:** https://garon92.github.io/KartyProNas/
+**[Hrát Karty pro nás](https://garon92.github.io/KartyProNas/)**
 
-- 700 otázek v 7 kategoriích, karty se neopakují, dokud neprojdete celý balíček
-- jména hráčů – appka ukazuje, kdo vybírá kartu a kdo začíná odpovídat, a dá se odškrtat, kdo už odpověděl
-- vlastní otázky a vypínání kategorií v nastavení (ukládá se jen v daném telefonu)
-- funguje i bez internetu – po prvním otevření si stránku přidej na plochu
+- **Hráči** umožňují zadat jména a zamíchat pořadí. Hra střídá, kdo kartu vybírá a začíná odpovídat. U každé otázky lze odškrtnout, kdo už odpověděl.
+- **Kategorie** určují, ze kterých témat se losuje. V základním balíčku je 700 otázek v 7 kategoriích. Do dalšího zamíchání se neopakují.
+- **Nastavení** umožňuje přidat vlastní otázky, zamíchat balíček a zobrazit nápovědu.
+- Listovat lze tlačítky, šipkami na klávesnici i tahem po otočené kartě. Pokud prohlížeč nabízí český hlas, může otázku přečíst nahlas.
+- Jména, zaškrtnutí, vlastní otázky, výběr kategorií a historie tahů zůstávají v prohlížeči. Po prvním načtení funguje hra i bez internetu.
 
-## Jak přidat otázky do balíčku
+## Úpravy
 
-Otázky jsou v [`cards.js`](cards.js). Stačí připsat řádek do správné kategorie. Po změně zvyš v [`sw.js`](sw.js) číslo verze (`kpn-v1` → `kpn-v2`), aby si telefony stáhly novou verzi.
+Otázky jsou v [cards.js](cards.js). Stačí připsat řádek do příslušné kategorie. Po změně souborů zvyš číslo verze v [sw.js](sw.js) a případné nové soubory přidej do seznamu `ASSETS`, aby se aktualizovala i offline verze.
+
+Pro místní spuštění použij `python3 -m http.server 8000` a otevři [localhost:8000](http://localhost:8000/).
+
+Písma [Fredoka](fonts/LICENSE-fredoka.txt) a [Nunito](fonts/LICENSE-nunito.txt) jsou licencována pod SIL Open Font License 1.1.

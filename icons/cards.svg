@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <!-- Společné detaily rubů -->
+    <path id="glint" d="M0-12C1-4 3-2 10 0 3 2 1 4 0 12-1 4-3 2-10 0-3-2-1-4 0-12Z"/>
+    <path id="star" d="M0-13Q2-13 3-6L4-4 11-3Q14-2 11 1L6 5 7 11Q7 14 4 12L0 9-5 12Q-8 13-7 10L-6 5-11 0Q-14-3-9-3L-4-4-2-10Q-1-13 0-13"/>
+    <g id="eyes" fill="#26223b">
+      <ellipse cx="-15" cy="-2" rx="3.6" ry="7.5"/>
+      <ellipse cx="15" cy="-2" rx="3.6" ry="7.5"/>
+    </g>
+    <g id="blush">
+      <ellipse cx="-25" cy="7" rx="7.5" ry="4.3"/>
+      <ellipse cx="25" cy="7" rx="7.5" ry="4.3"/>
+    </g>
+    <path id="smile" d="M-9 9Q-1 20 9 9" fill="none" stroke="#26223b" stroke-width="3.3" stroke-linecap="round"/>
+    <path id="sleep" d="M-22-4Q-16 6-10-4M10-4Q16 6 22-4" fill="none" stroke="#26223b" stroke-width="3.7" stroke-linecap="round"/>
+    <path id="ray" d="M-12-43Q-6-52-7-61C-8-72 0-80 3-80Q5-80 4-76C1-61 16-57 12-42Z"/>
+    <g id="rays">
+      <use xlink:href="#ray"/>
+      <use xlink:href="#ray" transform="rotate(30)"/>
+      <use xlink:href="#ray" transform="rotate(60)"/>
+    </g>
+    <path id="petal" d="M-12-15C-48-65-5-86 2-72 12-70 23-43 13-17Z"/>
+    <g id="leaves">
+      <use xlink:href="#petal"/>
+      <use xlink:href="#petal" transform="rotate(45)"/>
+    </g>
+    <g id="burst" fill="none" stroke-width="4" stroke-linecap="round">
+      <path d="M-7-12-14-22M0-17 1-32M8-11 15-19"/>
+    </g>
+  </defs>
+
+  <symbol id="sprinkles" viewBox="0 0 200 280">
+    <g fill="#fff5d5">
+      <use xlink:href="#glint" x="30" y="33"/>
+      <use xlink:href="#glint" x="170" y="247"/>
+      <use xlink:href="#glint" transform="translate(163 62) scale(.73)"/>
+      <use xlink:href="#glint" transform="translate(37 218) scale(.73)"/>
+      <circle cx="141" cy="35" r="2"/><circle cx="59" cy="245" r="2"/>
+      <circle cx="40" cy="79" r="1.8"/><circle cx="160" cy="201" r="1.8"/>
+      <circle cx="176" cy="98" r="1.7"/><circle cx="24" cy="182" r="1.7"/>
+    </g>
+    <g fill="#fff8d7" opacity=".8">
+      <use xlink:href="#glint" transform="translate(65 48) scale(.42)"/>
+      <use xlink:href="#glint" transform="translate(135 232) scale(.42)"/>
+      <circle cx="171" cy="29" r="3.3"/><circle cx="29" cy="251" r="3.3"/>
+      <circle cx="95" cy="25" r="1.2"/><circle cx="105" cy="255" r="1.2"/>
+      <circle cx="23" cy="118" r="2.4"/><circle cx="177" cy="162" r="2.4"/>
+    </g>
+  </symbol>
+
+  <symbol id="sun" viewBox="0 0 200 280">
+    <g fill="#ffdb67">
+      <use xlink:href="#star" transform="translate(122 49) rotate(15) scale(.55)"/>
+      <use xlink:href="#star" transform="translate(78 231) rotate(-12) scale(.55)"/>
+      <use xlink:href="#glint" transform="translate(51 66) scale(.55)"/>
+      <use xlink:href="#glint" transform="translate(149 214) scale(.55)"/>
+    </g>
+    <g transform="translate(100 140)">
+      <g fill="#ffcd3c">
+        <use xlink:href="#rays"/><use xlink:href="#rays" transform="rotate(90)"/>
+        <use xlink:href="#rays" transform="rotate(180)"/><use xlink:href="#rays" transform="rotate(270)"/>
+        <circle r="48"/>
+      </g>
+      <circle r="46" fill="#ffab31"/>
+      <circle r="44.7" cy="-1.7" fill="#ffdc53"/>
+      <path d="M-33-19Q-26-31-16-34M-10-36-8-36.5" stroke="#ffed96" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <g transform="translate(0 1) scale(1.05)">
+        <use xlink:href="#blush" fill="#ff9160"/>
+        <use xlink:href="#eyes"/>
+        <path d="M-12 8C-7 20 7 20 12 8" stroke="#26223b" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      </g>
+    </g>
+  </symbol>
+
+  <symbol id="flower" viewBox="0 0 200 280">
+    <g fill="#ffde7a">
+      <use xlink:href="#star" transform="translate(49 55) rotate(-18) scale(.54)"/>
+      <use xlink:href="#star" transform="translate(144 219) rotate(13) scale(.64)"/>
+      <use xlink:href="#glint" transform="translate(99 41) scale(.58)"/>
+      <use xlink:href="#glint" transform="translate(87 230) scale(.58)"/>
+    </g>
+    <g transform="translate(85 141) rotate(-6) scale(.9)">
+      <g fill="#fff5d8">
+        <use xlink:href="#leaves"/><use xlink:href="#leaves" transform="rotate(90)"/>
+        <use xlink:href="#leaves" transform="rotate(180)"/><use xlink:href="#leaves" transform="rotate(270)"/>
+      </g>
+      <circle r="38" fill="#fab342"/>
+      <circle r="36" cy="-2" fill="#ffda50"/>
+      <g transform="translate(0 -2) scale(.88)">
+        <use xlink:href="#blush" fill="#ff9860"/>
+        <use xlink:href="#eyes"/><use xlink:href="#smile"/>
+      </g>
+    </g>
+  </symbol>
+
+  <symbol id="moon" viewBox="0 0 200 280">
+    <g fill="#ffdc6b">
+      <use xlink:href="#star" transform="translate(82 53) rotate(14) scale(.8)"/>
+      <use xlink:href="#star" transform="translate(122 231) rotate(-8) scale(.67)"/>
+      <use xlink:href="#star" transform="translate(112 116) rotate(-9) scale(1.24)"/>
+      <use xlink:href="#glint" transform="translate(87 88) scale(.6)"/>
+      <use xlink:href="#glint" transform="translate(138 141) scale(.73)"/>
+      <use xlink:href="#glint" transform="translate(88 215) scale(.47)"/>
+    </g>
+    <g transform="translate(88 139) rotate(-6)">
+      <path d="M-1-59C-27-5 17 26 52 24Q63 23 58 31C29 85-65 68-63-4Q-61-52-6-66Q2-68-1-59" fill="#ffce55"/>
+      <path d="M-1-59C-30-10 15 26 52 24Q63 23 58 31C21 76-61 62-59-7Q-57-52-6-66Q2-68-1-59" fill="#fff0ae"/>
+      <g transform="translate(-22 17) rotate(25) scale(.8)">
+        <use xlink:href="#blush" fill="#ffa68c"/><use xlink:href="#sleep"/><use xlink:href="#smile"/>
+      </g>
+    </g>
+  </symbol>
+
+  <symbol id="cloud" viewBox="0 0 200 280">
+    <g fill="#ffe080">
+      <use xlink:href="#star" transform="translate(127 51) rotate(-12) scale(.7)"/>
+      <use xlink:href="#star" transform="translate(116 212) rotate(14) scale(.55)"/>
+      <use xlink:href="#glint" transform="translate(91 232) scale(.63)"/>
+      <use xlink:href="#glint" transform="translate(166 107) scale(.7)"/>
+    </g>
+    <g transform="translate(109 135) rotate(12)">
+      <g fill="none" stroke-width="13">
+        <path d="M-54 0A54 54 0 0 1 54 0" stroke="#ff8576"/>
+        <path d="M-42 0A42 42 0 0 1 42 0" stroke="#ffce55"/>
+        <path d="M-30 0A30 30 0 0 1 30 0" stroke="#89e4ce"/>
+        <path d="M-18 0A18 18 0 0 1 18 0" stroke="#fff1d2"/>
+      </g>
+      <path d="M-40 45C-83 45-82-9-49-9Q-38-9-33-5C-21-35 17-28 23-9 41-19 60-7 60 7 85 11 80 46 55 46Z" fill="#d2e7fa"/>
+      <path d="M-40 39C-83 39-82-12-49-12Q-38-12-33-8C-21-38 17-31 23-12 41-22 60-10 60 4 85 8 80 40 55 40Z" fill="#fff7e6"/>
+      <g transform="translate(12 8) scale(.89)">
+        <use xlink:href="#blush" fill="#ffa89a"/><use xlink:href="#sleep"/><use xlink:href="#smile"/>
+      </g>
+    </g>
+  </symbol>
+
+  <symbol id="heart" viewBox="0 0 200 280">
+    <g fill="#fff5dc">
+      <use xlink:href="#star" transform="translate(113 45) rotate(22) scale(.6)"/>
+      <use xlink:href="#star" transform="translate(155 213) rotate(-9) scale(.68)"/>
+      <use xlink:href="#glint" transform="translate(86 232) scale(.8)"/>
+    </g>
+    <g transform="translate(113 141) rotate(-9)">
+      <use xlink:href="#burst" stroke="#fff4dd" transform="translate(0 -47) scale(.87)"/>
+      <path d="M0-31C-22-64-69-50-63-10-59 13-31 39-7 55Q1 60 8 55C35 37 65 6 64-16 63-53 20-62 0-31" fill="#e94a47"/>
+      <path d="M0-31C-22-64-69-50-63-10-59 13-31 36-7 49Q1 54 8 49C33 34 61 5 61-16 60-53 20-62 0-31" fill="#ff7061"/>
+      <path d="M-50-17Q-49-32-37-34" stroke="#ffae92" stroke-linecap="round" stroke-width="5" fill="none"/>
+      <use xlink:href="#eyes"/><use xlink:href="#blush" fill="#eb4944"/><use xlink:href="#smile"/>
+    </g>
+  </symbol>
+</svg>
