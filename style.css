@@ -480,7 +480,10 @@ body:has(dialog[open]) { overflow: hidden; }
 #btnReset { margin-bottom: 24px; }
 details { border-top: 1px solid var(--line); }
 summary { font-weight: 850; padding: 14px 0; }
-details:last-child:not([open]) { margin-bottom: -10px; }
+.sheet .author, .empty .author { color: var(--muted); font-size: .85rem; font-weight: 650; }
+.sheet .author { border-top: 1px solid var(--line); padding-top: 14px; }
+.empty .author { margin-top: 26px; }
+.author a { color: inherit; padding-block: 10px; }
 
 /* Kompaktní rozložení */
 @media (max-width: 760px) {
