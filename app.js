@@ -15,6 +15,9 @@
     },
     set(key, value) {
       try { localStorage.setItem("kpn:" + key, JSON.stringify(value)); } catch {}
+    },
+    remove(key) {
+      try { localStorage.removeItem("kpn:" + key); } catch {}
     }
   };
 
@@ -31,7 +34,11 @@
   let history = store.get("history", []);          // id karet v pořadí, jak byly vytaženy
   let allCards = [];
   let byId = new Map();
-  let pos = history.length;                        // pos === history.length → karta rubem nahoru
+  // Když telefon stránku mezitím zavřel, vrátit se k rozehrané kartě. Po delší pauze začít vějířem.
+  const RESUME_FOR = 6 * 60 * 60 * 1000;
+  const last = store.get("open", null);            // {id, at}
+  const resumed = last && Date.now() - last.at < RESUME_FOR ? history.indexOf(last.id) : -1;
+  let pos = resumed < 0 ? history.length : resumed; // pos === history.length → karta rubem nahoru
   // Ukládají se jen zaškrtnutá jména, nikdy samotné odpovědi.
   const answered = new Map(store.get("answered", []).map(([id, names]) => [id, new Set(names)]));
   let busy = false;
@@ -54,6 +61,13 @@
     store.set("custom", custom);
     store.set("disabled", [...disabled]);
     store.set("history", history);
+  }
+
+  // Bez otočené karty klíč smazat: při pouhém otevření se nesmí nic uložit,
+  // jinak by si /prenos.js myslel, že na garon.cz už data jsou, a ze staré adresy je nepřenesl.
+  function saveOpen() {
+    if (faceUp()) store.set("open", { id: history[pos], at: Date.now() });
+    else store.remove("open");
   }
 
   function saveAnswers() {
@@ -144,6 +158,8 @@
     $("counter").hidden = empty;
     $("counterText").replaceChildren(left >= 2 && left <= 4 ? "Zbývají " : "Zbývá ", bold(left), " " + plural(left, "karta", "karty", "karet"));
     renderAnswers();
+    saveOpen();
+    keepAwake();
   }
 
   function renderAnswers() {
@@ -239,6 +255,42 @@
     try { await animation.finished; } catch { /* animaci přerušilo překreslení */ }
   }
 
+  // ---------- Displej nezhasne, dokud se povídá nad otázkou ----------
+  const AWAKE_FOR = 15 * 60 * 1000;                // bez doteku ho déle nedržet, kdyby telefon někdo odložil
+  let wakeLock = null;
+  let sleepTimer;
+  // Při odchodu z aplikace zámek ruší sám prohlížeč.
+  const holding = () => wakeLock && !wakeLock.released;
+
+  function letSleep() {
+    wakeLock?.release();
+    wakeLock = null;
+  }
+
+  async function keepAwake() {
+    clearTimeout(sleepTimer);
+    if (!faceUp() || document.hidden) return letSleep();
+    sleepTimer = setTimeout(letSleep, AWAKE_FOR);
+    if (holding() || !navigator.wakeLock) return;
+    try {
+      const lock = await navigator.wakeLock.request("screen");
+      if (holding() || !faceUp()) lock.release();
+      else wakeLock = lock;
+    } catch { /* úspora baterie, nebo prohlížeč čeká na první dotek */ }
+  }
+
+  let touched = false;
+  function onTouch() {
+    touched = true;
+    keepAwake();
+  }
+  for (const type of ["touchend", "click", "keydown"]) document.addEventListener(type, onTouch, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) saveOpen();
+    keepAwake();
+  });
+  window.addEventListener("pagehide", saveOpen);
+
   // ---------- Čtení nahlas ----------
   const btnSpeak = $("btnSpeak");
   const tts = btnSpeak && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window ? window.speechSynthesis : null;
@@ -308,6 +360,16 @@
   }
 
   // ---------- Akce ----------
+  const random = list => list[Math.floor(Math.random() * list.length)];
+
+  // Nejdřív téma, pak karta z něj. Témata se střídají a pár vlastních otázek se mezi stovkami neztratí.
+  function pick(pool) {
+    const previous = history.length ? byId.get(history[history.length - 1]).cat : null;
+    const cats = [...new Set(pool.map(c => c.cat))];
+    const cat = random(cats.length > 1 ? cats.filter(id => id !== previous) : cats);
+    return random(pool.filter(c => c.cat === cat));
+  }
+
   async function choose(fanCard) {
     if (busy || faceUp()) return;
     const pool = remaining();
@@ -318,7 +380,7 @@
     const height = fanCard.offsetHeight;
     const angle = fanCard.style.getPropertyValue("--a");
     const keyboard = fanCard.matches(":focus-visible");
-    history.push(pool[Math.floor(Math.random() * pool.length)].id);
+    history.push(pick(pool).id);
     pos = history.length - 1;
     save();
     setArt(card, fanCard.dataset.art);
@@ -360,7 +422,7 @@
   function next() {
     if (busy) return;
     if (faceUp()) goTo(pos + 1);
-    else if (!fan.hidden) choose(fan.children[Math.floor(Math.random() * fan.children.length)]);
+    else if (!fan.hidden) choose(random(fan.children));
   }
 
   function prev() {
@@ -597,10 +659,10 @@
   }
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
-    // nová verze převzala stránku: rovnou ji načíst, pokud zrovna nikdo nečte otočenou kartu
+    // nová verze převzala stránku: rovnou ji načíst, pokud zrovna nikdo nehraje s otočenou kartou
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadController && !faceUp() && !busy && !document.querySelector("dialog[open]")) location.reload();
+      if (hadController && (!faceUp() || !touched) && !busy && !document.querySelector("dialog[open]")) location.reload();
     });
   }
 

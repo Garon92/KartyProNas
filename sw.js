@@ -1,5 +1,5 @@
 // Po změně souborů zvyš verzi. Všechny části hry včetně písem patří k sobě.
-const CACHE = "kpn-v6";
+const CACHE = "kpn-v7";
 const ASSETS = [
   "./",
   "index.html",
@@ -16,13 +16,13 @@ const ASSETS = [
   "icons/icon-512.png",
   "icons/apple-touch-icon.png",
   "fonts/fredoka-latin-wght-normal.woff2",
-  "fonts/fredoka-latin-ext-wght-normal.woff2",
   "fonts/nunito-latin-wght-normal.woff2",
   "fonts/nunito-latin-ext-wght-normal.woff2"
 ];
 
 self.addEventListener("install", e => {
-  const fresh = ASSETS.map(url => new Request(url, { cache: "reload" }));
+  // Verze v adrese obejde i mezipaměť před serverem, která drží staré soubory až 10 minut po nasazení.
+  const fresh = ASSETS.map(url => new Request(`${url}?v=${CACHE}`, { cache: "reload" }));
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(fresh)).then(() => self.skipWaiting()));
 });
 

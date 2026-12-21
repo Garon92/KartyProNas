@@ -5,13 +5,6 @@
   src: url("fonts/fredoka-latin-wght-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: Fredoka;
-  font-weight: 300 700;
-  font-display: swap;
-  src: url("fonts/fredoka-latin-ext-wght-normal.woff2") format("woff2");
-  unicode-range: U+0100-024F,U+1E00-1EFF;
-}
-@font-face {
   font-family: Nunito;
   font-weight: 200 1000;
   font-display: swap;
@@ -36,7 +29,12 @@
   --accent: #ad4533;
   --ok: #157160;
   --shadow: #3928121a;
+  /* Fredoka nemá č, ď, ě, ň, ř, ť ani ů, proto jen pro název hry a „Vyber si kartu“. */
   --display: Fredoka, Nunito, ui-rounded, sans-serif;
+  --card: #fffdf5;
+  --card-ink: #232b49;
+  --card-muted: #656779;
+  --card-tint: white;
   --ease: cubic-bezier(.22,.8,.28,1);
   color-scheme: light;
 }
@@ -52,6 +50,10 @@
     --accent: #ff9a87;
     --ok: #6de0bd;
     --shadow: #0004;
+    --card: #2b3149;
+    --card-ink: #f4ead9;
+    --card-muted: #b9bacb;
+    --card-tint: var(--card);
     color-scheme: dark;
   }
 }
@@ -80,7 +82,8 @@ body::before, .face::after {
 }
 body::before { position: fixed; z-index: -1; }
 h1, h2, h3, p { margin: 0; }
-h1, h2, h3 { font: 600 1em/1.12 var(--display); letter-spacing: -.015em; }
+h1, h2, h3 { font-size: 1em; font-weight: 900; line-height: 1.16; letter-spacing: -.015em; }
+.brand, .intro h2 { font-family: var(--display); line-height: 1.12; }
 button, input { font: inherit; color: inherit; }
 button, summary { cursor: pointer; touch-action: manipulation; }
 button {
@@ -278,14 +281,17 @@ button:active:not(.fan-card) { transform: scale(.96); }
   flex-direction: column;
   justify-content: space-between;
   padding: 5.5cqi;
-  color: #232b49;
-  background: #fffdf5;
+  color: var(--card-ink);
+  background: var(--card);
   border: 2cqi solid var(--cat);
   border-radius: 7cqi;
   box-shadow: 0 2px 5px #3a2b231a, 0 18px 34px -15px #432c2240;
   transform: translateZ(.1px);
 }
 .front::after { opacity: .08; }
+@media (prefers-color-scheme: dark) {
+  .front { border-color: color-mix(in srgb, var(--cat) 72%, var(--card)); }
+}
 .front-top, .front-foot {
   display: flex;
   gap: 6px;
@@ -295,19 +301,21 @@ button:active:not(.fan-card) { transform: scale(.96); }
   font-size: clamp(.85rem, 4.25cqi, 1.1rem);
 }
 .front-foot { min-height: 44px; }
-.front-foot b { color: #232b49; }
+.front-foot b { color: var(--card-ink); }
 .cat-pill {
   display: inline-flex;
   align-items: center;
   gap: 1.8cqi;
   padding: 2cqi 3.2cqi;
-  background: color-mix(in srgb, var(--cat) 21%, white);
+  background: color-mix(in srgb, var(--cat) 21%, var(--card-tint));
   border-radius: 50px;
 }
 .cat-pill .icon { width: 5cqi; height: 5cqi; }
-.card-num, #starter { color: #656779; overflow-wrap: anywhere; }
+.card-num, #starter { color: var(--card-muted); overflow-wrap: anywhere; }
 .question {
-  font: 550 8cqi/1.21 var(--display);
+  font-size: 8cqi;
+  font-weight: 850;
+  line-height: 1.21;
   text-align: center;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -318,8 +326,8 @@ button:active:not(.fan-card) { transform: scale(.96); }
 .question.m { font-size: 7.1cqi; }
 .question.l { font-size: 6.1cqi; }
 .question.xl { font-size: 4.9cqi; }
-.speak { background: color-mix(in srgb, var(--cat) 24%, white); }
-.speak.speaking { background: #232b49; color: #fffdf5; }
+.speak { background: color-mix(in srgb, var(--cat) 24%, var(--card-tint)); }
+.speak.speaking { background: var(--card-ink); color: var(--card); }
 .speak .ic-stop, .speak.speaking .ic-speaker { display: none; }
 .speak.speaking .ic-stop { display: block; }
 
