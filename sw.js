@@ -1,5 +1,5 @@
 // Po změně souborů zvyš verzi. Všechny části hry včetně písem patří k sobě.
-const CACHE = "kpn-v7";
+const CACHE = "kpn-v8";
 const ASSETS = [
   "./",
   "index.html",

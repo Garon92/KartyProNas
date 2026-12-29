@@ -30,14 +30,16 @@
   // ---------- Stav ----------
   let players = store.get("players", []);
   let custom = store.get("custom", []);            // [{id, text}]
-  let disabled = new Set(store.get("disabled", []));
+  // Odkaz na jedno téma, třeba …/#fantazie: balíček jen z něj. Uložený výběr kategorií zůstane, dokud ho nezměníte.
+  let only = CATS.some(c => c.id === location.hash.slice(1)) ? location.hash.slice(1) : null;
+  let disabled = new Set(only ? CATS.map(c => c.id).filter(id => id !== only) : store.get("disabled", []));
   let history = store.get("history", []);          // id karet v pořadí, jak byly vytaženy
   let allCards = [];
   let byId = new Map();
   // Když telefon stránku mezitím zavřel, vrátit se k rozehrané kartě. Po delší pauze začít vějířem.
   const RESUME_FOR = 6 * 60 * 60 * 1000;
   const last = store.get("open", null);            // {id, at}
-  const resumed = last && Date.now() - last.at < RESUME_FOR ? history.indexOf(last.id) : -1;
+  const resumed = !only && last && Date.now() - last.at < RESUME_FOR ? history.indexOf(last.id) : -1;
   let pos = resumed < 0 ? history.length : resumed; // pos === history.length → karta rubem nahoru
   // Ukládají se jen zaškrtnutá jména, nikdy samotné odpovědi.
   const answered = new Map(store.get("answered", []).map(([id, names]) => [id, new Set(names)]));
@@ -59,7 +61,7 @@
   function save() {
     store.set("players", players);
     store.set("custom", custom);
-    store.set("disabled", [...disabled]);
+    if (!only) store.set("disabled", [...disabled]);
     store.set("history", history);
   }
 
@@ -571,6 +573,12 @@
     $("btnAll").textContent = count === allCards.length ? "Vypnout vše" : "Zapnout vše";
   }
 
+  // Kdo přišel odkazem na jedno téma a kategorie si změní, tomu od té chvíle platí a uloží se jeho výběr.
+  function chooseCats() {
+    if (!only) return;
+    only = null;
+    window.history.replaceState(null, "", location.pathname + location.search);
+  }
   function renderCats() {
     const box = $("catList");
     box.replaceChildren();
@@ -590,6 +598,7 @@
       inp.type = "checkbox";
       inp.checked = !disabled.has(cat.id);
       inp.onchange = () => {
+        chooseCats();
         inp.checked ? disabled.delete(cat.id) : disabled.add(cat.id);
         save();
         updateSummary();
@@ -602,6 +611,7 @@
     updateSummary();
   }
   $("btnAll").onclick = () => {
+    chooseCats();
     disabled = allCards.every(enabled) ? new Set(allCards.map(c => c.cat)) : new Set();
     save();
     renderCats();

@@ -5,7 +5,7 @@ Rodinná hra s otázkami pro mobil i počítač. Vyber si kartu z vějíře nebo
 **[Hrát Karty pro nás](https://garon92.github.io/KartyProNas/)**
 
 - **Hráči** umožňují zadat jména a zamíchat pořadí. Hra střídá, kdo kartu vybírá a začíná odpovídat. U každé otázky lze odškrtnout, kdo už odpověděl.
-- **Kategorie** určují, ze kterých témat se losuje. V základním balíčku je 700 otázek v 7 kategoriích. Do dalšího zamíchání se neopakují. Losuje se nejdřív téma a pak karta, takže se témata střídají a vlastní otázky přicházejí stejně často jako ostatní.
+- **Kategorie** určují, ze kterých témat se losuje. V základním balíčku je 700 otázek v 7 kategoriích. Do dalšího zamíchání se neopakují. Losuje se nejdřív téma a pak karta, takže se témata střídají a vlastní otázky přicházejí stejně často jako ostatní. Odkaz s názvem kategorie z `cards.js` za křížkem, třeba `…/#fantazie`, otevře balíček jen z ní a uložený výběr nezmění.
 - **Nastavení** umožňuje přidat vlastní otázky, zamíchat balíček a zobrazit nápovědu.
 - Listovat lze tlačítky, šipkami na klávesnici i tahem po otočené kartě. Pokud prohlížeč nabízí český hlas, může otázku přečíst nahlas.
 - Jména, zaškrtnutí, vlastní otázky, výběr kategorií a historie tahů zůstávají v prohlížeči. Po prvním načtení funguje hra i bez internetu.
